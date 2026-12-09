@@ -10,7 +10,7 @@ const ENV_FILE = path.join(ROOT, '.env');
 const envFound = fs.existsSync(ENV_FILE);
 dotenv.config({ path: ENV_FILE, override: true });
 
-const { streamChat, jsonChat, isMock, mockStream } = await import('./llm.js');
+const { streamChat, jsonChat, isMock, mockStream, userKey } = await import('./llm.js');
 const { searchJobs, useFixtures, COUNTRIES, SOURCES } = await import('./jobs.js');
 const P = await import('./prompts.js');
 const M = await import('./mock.js');
@@ -18,7 +18,46 @@ const M = await import('./mock.js');
 if (isMock()) useFixtures(true);
 
 const app = express();
+app.set('trust proxy', true); // behind Hugging Face / Render proxies: use the visitor's real IP
 app.use(express.json({ limit: '12mb' }));
+
+// ---------------------------------------------------------------- fair use on a shared key
+// Each visitor gets a few runs per hour on the shared key. Anyone who pastes their own free
+// Gemini key skips the limit (their key is used only for their own requests, never stored).
+const LIMITS = {
+  find: Number(process.env.LIMIT_FIND || 4),
+  cv: Number(process.env.LIMIT_DOCS || 12),
+  letter: Number(process.env.LIMIT_DOCS || 12),
+  interview: Number(process.env.LIMIT_INTERVIEW || 40),
+};
+const hits = new Map(); // `${ip}:${bucket}` → [timestamps]
+setInterval(() => { const cut = Date.now() - 3600e3; for (const [k, v] of hits) { const f = v.filter((t) => t > cut); f.length ? hits.set(k, f) : hits.delete(k); } }, 600e3).unref();
+const KEY_RE = /^[A-Za-z0-9._\-]{20,200}$/;
+
+app.use('/api/agents/:agent', (req, res, next) => {
+  const own = String(req.get('x-user-key') || '').trim();
+  if (own) {
+    if (!KEY_RE.test(own)) return res.status(400).json({ error: req.body?.uiLang === 'en' ? 'That API key does not look valid.' : 'ای کلید API درست معلوم نمیشه.' });
+    return userKey.run(own, next);
+  }
+  const bucket = req.params.agent;
+  const max = LIMITS[bucket];
+  if (!max || isMock()) return next();
+  const k = `${req.ip}:${bucket}`, now = Date.now();
+  const list = (hits.get(k) || []).filter((t) => t > now - 3600e3);
+  if (list.length >= max) {
+    const mins = Math.ceil((list[0] + 3600e3 - now) / 60e3);
+    const en = req.body?.uiLang === 'en';
+    return res.status(429).json({
+      limited: true,
+      error: en
+        ? `You reached the free limit for this hour. Try again in ${mins} min — or paste your own free Gemini key (top right) to continue without limits.`
+        : `سقف استفادهٔ رایگان ای ساعت پر شد. ${faNum(mins)} دقیقه بعد دوباره امتحان کو — یا کلید رایگان Gemini خود ره (بالا) بانداز تا بدون محدودیت ادامه بتی.`,
+    });
+  }
+  list.push(now); hits.set(k, list);
+  next();
+});
 
 // ---------------------------------------------------------------- helpers
 function sse(res) {
@@ -51,7 +90,7 @@ const MSG = {
     none: 'هیچ کار مناسبی پیدا نشد. نوع کار یا کلمه‌ها ره تغییر بتی.', compare: 'هر کار ره کتی سی‌وی تو مقایسه میکنم…',
     picked: (n) => `${faNum(n)} کار بهترین ره برت انتخاب کدم`, noScore: 'امتیاز دقیق ساخته نشد؛ آگهی ره خودت ببین.',
     needCv: 'سی‌وی یا نوع کار ره بنویس.', needJob: 'سی‌وی و کار لازم اس.',
-    quota: 'سقف استفادهٔ رایگان AI پر شده. یک دقیقه صبر کو و دوباره امتحان کو.', badKey: 'کلید API درست نیس. فایل .env ره چک کو.', other: 'یک مشکل پیش آمد: ',
+    quota: 'سقف استفادهٔ رایگان AI پر شده. یک دقیقه صبر کو و دوباره امتحان کو.', badKey: 'کلید API درست نیس. فایل .env ره چک کو.', badOwnKey: 'کلیدی که انداختی کار نمیکنه. دوباره از aistudio.google.com کاپی کو.', ownQuota: 'سقف رایگان کلید خودت پر شده. یک دقیقه صبر کو.', other: 'یک مشکل پیش آمد: ',
   },
   en: {
     reading: 'Reading your CV…', kw: (k) => `Search terms: ${k}`,
@@ -61,7 +100,7 @@ const MSG = {
     none: 'No matching jobs found. Try other words or another work type.', compare: 'Comparing every job with your CV…',
     picked: (n) => `Picked the best ${n} jobs for you`, noScore: 'Could not score precisely; check the listing yourself.',
     needCv: 'Add your CV or the kind of job you want.', needJob: 'A CV and a job are required.',
-    quota: 'The free AI limit was reached. Wait a minute and try again.', badKey: 'The API key is not valid. Check your .env file.', other: 'Something went wrong: ',
+    quota: 'The free AI limit was reached. Wait a minute and try again.', badKey: 'The API key is not valid. Check your .env file.', badOwnKey: 'The key you pasted does not work. Copy it again from aistudio.google.com.', ownQuota: 'Your own key reached its free limit. Wait a minute.', other: 'Something went wrong: ',
   },
 };
 const COUNTRY_EN_NAME = (cc) => COUNTRIES[cc]?.en || 'your country';
@@ -70,8 +109,8 @@ const uiOf = (b) => (b?.uiLang === 'en' ? 'en' : 'fa');
 const faNum = (n) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 const friendly = (e, ui = 'fa') => {
   const m = String(e?.message || e), t = MSG[ui];
-  if (/429|quota|rate/i.test(m)) return t.quota;
-  if (/401|403|API key|permission/i.test(m)) return t.badKey;
+  if (/429|quota|rate/i.test(m)) return userKey.getStore() ? t.ownQuota : t.quota;
+  if (/401|403|API key|permission/i.test(m)) return userKey.getStore() ? t.badOwnKey : t.badKey;
   return t.other + m.slice(0, 160);
 };
 
@@ -81,6 +120,7 @@ app.get('/api/health', (_req, res) => {
     mode: isMock() ? 'demo' : 'live',
     model: isMock() ? null : process.env.LLM_MODEL || 'gpt-4o-mini',
     sources: SOURCES,
+    limits: process.env.LLM_API_KEY ? LIMITS : null,
     countries: Object.entries(COUNTRIES).map(([code, c]) => ({ code, name: c.fa })),
   });
 });

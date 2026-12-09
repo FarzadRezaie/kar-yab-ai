@@ -17,6 +17,7 @@ export const IconExternal = (p) => (<S {...p}><path d="M14 4.5h5.5V10" /><path d
 export const IconCopy = (p) => (<S {...p}><rect x="8.5" y="8.5" width="11" height="11" rx="1.5" /><path d="M15.5 8.5V5a.5.5 0 0 0-.5-.5H5a.5.5 0 0 0-.5.5v10a.5.5 0 0 0 .5.5h3.5" /></S>);
 export const IconDownload = (p) => (<S {...p}><path d="M12 4v11" /><path d="m7.5 10.5 4.5 4.5 4.5-4.5" /><path d="M4.5 19.5h15" /></S>);
 export const IconEdit = (p) => (<S {...p}><path d="M4.5 19.5h4l10-10a2.1 2.1 0 0 0-3-3l-10 10v3Z" /><path d="m13.5 8 2.5 2.5" /></S>);
+export const IconKey = (p) => (<S {...p}><circle cx="8" cy="15" r="3.8" /><path d="m10.8 12.3 8.2-8.2" /><path d="m16.5 6.5 2.5 2.5" /><path d="m14 9 2 2" /></S>);
 export const IconCheck = (p) => (<S {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></S>);
 export const IconFile = (p) => (<S {...p}><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5Z" /><path d="M14 3.5V8h4" /></S>);
 export const IconX = (p) => (<S {...p}><path d="M6 6l12 12M18 6 6 18" /></S>);

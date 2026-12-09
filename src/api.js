@@ -1,8 +1,13 @@
 // Every call to the server lives here.
 
+// A visitor's own Gemini key (optional) lives only in their browser and is sent with their requests.
+export const getOwnKey = () => { try { return localStorage.getItem('karyab-key') || ''; } catch { return ''; } };
+export const setOwnKey = (k) => { try { k ? localStorage.setItem('karyab-key', k) : localStorage.removeItem('karyab-key'); } catch { /* private mode */ } };
+const headers = () => ({ 'Content-Type': 'application/json', ...(getOwnKey() ? { 'X-User-Key': getOwnKey() } : {}) });
+
 async function readSSE(url, body, signal, onEvent) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `خطا ${res.status}`);
+  const res = await fetch(url, { method: 'POST', headers: headers(), body: JSON.stringify(body), signal });
+  if (!res.ok) { const e = new Error((await res.json().catch(() => ({}))).error || `خطا ${res.status}`); e.limited = res.status === 429; throw e; }
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = '';
@@ -64,8 +69,8 @@ export async function writeLetter(input, onToken, signal) {
 }
 
 export async function interviewTurn(input) {
-  const res = await fetch('/api/agents/interview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  const res = await fetch('/api/agents/interview', { method: 'POST', headers: headers(), body: JSON.stringify(input) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'مصاحبه‌گر جواب نداد.');
+  if (!res.ok) { const e = new Error(data.error || 'مصاحبه‌گر جواب نداد.'); e.limited = res.status === 429; throw e; }
   return data;
 }

@@ -20,7 +20,7 @@ export const T = {
     dropTitle: 'فایل سی‌وی ره اینجا بانداز', dropReading: 'فایل خوانده میشه…', dropSub: 'یا برای انتخاب فایل کلیک کو ·',
     charsRead: (n) => `${n} حرف خوانده شد`, remove: 'حذف',
     pastePh: 'متن سی‌وی خود ره اینجا بچسپان (انگلیسی یا دری)…',
-    privacy: 'سی‌وی فقط برای همی جستجو به مدل AI فرستاده میشه و جایی ذخیره نمیشه.',
+    privacy: 'سی‌وی فقط برای همی جستجو به مدل AI (Google Gemini) فرستاده میشه و ده ای سایت ذخیره نمیشه. نمبر تیلفون و آدرس ره پیش از بارگذاری پاک کو.',
     roleQ: 'چی قسم کار میخواهی؟', rolePh: 'مثلاً: برنامه‌نویس، دیزاینر، ترجمان، حسابدار…',
     countryQ: 'ده کدام کشور زندگی میکنی؟',
     workType: 'نوع کار', remote: 'آنلاین / ریموت', onsite: 'حضوری',
@@ -44,6 +44,12 @@ export const T = {
     today: 'امروز', yesterday: 'دیروز', daysAgo: (n) => `${n} روز پیش`,
     safety: 'هیچ کار واقعی از تو پیسه نمیخایه. اگه کسی برای کار پیسه خواست، کلاهبرداری اس.',
     credit: ['آگهی‌ها از', 'ساخته شده توسط'],
+    key: {
+      btn: 'کلید من', own: 'کلید خودت فعال اس', title: 'کلید رایگان Gemini خودت',
+      desc: 'اپ کتی یک کلید مشترک کار میکنه که هر ساعت سقف داره. اگه کلید رایگان خودت ره بانداز، بدون محدودیت کار میکنی.',
+      how: 'کلید رایگان ره از اینجه بگیر:', ph: 'AIza…  /  AQ.…', save: 'ذخیره', remove: 'حذف کلید', close: 'بستن',
+      note: 'کلید فقط ده براوزر خودت میمانه و تنها کتی درخواست‌های خودت فرستاده میشه.',
+    },
     start: {
       whichJob: 'برای کدام کار؟', language: 'زبان',
       cv: { title: 'سی‌وی تو ره برای ای کار بسازیم', desc: 'سی‌وی‌ساز سی‌وی‌ات ره برای همی کار دوباره مینویسه. هیچ تجربه یا مدرکی از خود اضافه نمیکنه.', btn: 'سی‌وی ره بساز' },
@@ -71,7 +77,7 @@ export const T = {
     dropTitle: 'Drop your CV here', dropReading: 'Reading the file…', dropSub: 'or click to choose a file ·',
     charsRead: (n) => `${n} characters read`, remove: 'Remove',
     pastePh: 'Paste the text of your CV here (English or Dari)…',
-    privacy: 'Your CV is only sent to the AI model for this search and is never stored.',
+    privacy: 'Your CV is only sent to the AI model (Google Gemini) for this search and is never stored on this site. Remove your phone number and address before uploading.',
     roleQ: 'What kind of job do you want?', rolePh: 'e.g. developer, designer, translator, accountant…',
     countryQ: 'Which country do you live in?',
     workType: 'Work type', remote: 'Online / Remote', onsite: 'On-site',
@@ -95,6 +101,12 @@ export const T = {
     today: 'today', yesterday: 'yesterday', daysAgo: (n) => `${n} days ago`,
     safety: 'No real job asks you for money. If someone asks you to pay for a job, it is a scam.',
     credit: ['Listings from', 'Built by'],
+    key: {
+      btn: 'My key', own: 'Your own key is on', title: 'Your own free Gemini key',
+      desc: 'The app runs on a shared key with an hourly limit. Paste your own free key to use it without limits.',
+      how: 'Get a free key here:', ph: 'AIza…  /  AQ.…', save: 'Save', remove: 'Remove key', close: 'Close',
+      note: 'Your key stays only in your browser and is sent only with your own requests.',
+    },
     start: {
       whichJob: 'For which job?', language: 'Language',
       cv: { title: 'Build your CV for this job', desc: 'The CV Writer rewrites your CV for this exact job. It never invents experience or degrees.', btn: 'Build my CV' },

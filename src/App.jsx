@@ -4,10 +4,10 @@ import { T, COUNTRY_EN } from './i18n.js';
 import { cvToPdf, letterToPdf } from './pdf.js';
 import {
   Logo, GlyphRadar, GlyphDoc, GlyphLetter, GlyphDialog, IconUpload, IconPaste, IconArrow, IconExternal,
-  IconCopy, IconDownload, IconEdit, IconCheck, IconFile, IconX, IconSend, IconRefresh, IconPin, IconShield, IconGithub,
+  IconCopy, IconDownload, IconEdit, IconCheck, IconFile, IconX, IconSend, IconRefresh, IconPin, IconShield, IconGithub, IconKey,
 } from './icons.jsx';
 
-const REPO_URL = 'https://github.com/FarzadRezaie/kar-yab-ai';// ← put your repo link here after publishing
+const REPO_URL = 'https://github.com/FarzadRezaie/kar-yab-ai';
 
 const GLYPHS = [GlyphRadar, GlyphDoc, GlyphLetter, GlyphDialog];
 const COUNTRY_CODES = ['AF', 'PK', 'IR', 'TR', 'DE', 'AT', 'NL', 'SE', 'FR', 'GB', 'US', 'CA', 'AU', 'XX'];
@@ -100,6 +100,9 @@ export default function App() {
   const [ivInput, setIvInput] = useState('');
   const [ivBusy, setIvBusy] = useState(false);
   const [toast, setToast] = useState('');
+  const [ownKey, setOwnKeyState] = useState(api.getOwnKey);
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [keyDraft, setKeyDraft] = useState('');
   const [editing, setEditing] = useState(null); // { key, value } while the user edits a CV / letter
   const abort = useRef({});
   const logBox = useRef(null);
@@ -164,7 +167,7 @@ export default function App() {
         jobs: (list) => setJobs(list),
       }, ac.signal);
     } catch (e) {
-      if (e.name !== 'AbortError') { addLog(1, e.message); setJobs((j) => j || []); }
+      if (e.name !== 'AbortError') { addLog(1, e.message); setJobs((j) => j || []); if (e.limited) setKeyOpen(true); }
     } finally { setFinding(false); }
   }
 
@@ -193,6 +196,7 @@ export default function App() {
       if (e.name === 'AbortError') return;
       setDocs((d) => ({ ...d, [k]: { ...d[k], busy: false, error: e.message } }));
       addLog(agent, e.message);
+      if (e.limited) setKeyOpen(true);
     }
   }
 
@@ -274,6 +278,25 @@ export default function App() {
               <i /><span className="mode-t">{live ? <>{t.live} <b dir="ltr">{health.model}</b></> : health.mode === 'offline' ? t.offline : t.demo}</span>
             </span>
           )}
+          <div className="keywrap">
+            <button className={`keybtn ${ownKey ? 'on' : ''}`} onClick={() => { setKeyDraft(ownKey); setKeyOpen((o) => !o); }} title={ownKey ? t.key.own : t.key.title}>
+              <IconKey size={15} /><span>{ownKey ? t.key.own : t.key.btn}</span>
+            </button>
+            {keyOpen && (
+              <div className="keypop" role="dialog" aria-label={t.key.title}>
+                <h4>{t.key.title}</h4>
+                <p>{t.key.desc}</p>
+                <p className="muted small">{t.key.how} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" dir="ltr">aistudio.google.com/apikey</a></p>
+                <input dir="ltr" type="password" autoComplete="off" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value.trim())} placeholder={t.key.ph} />
+                <div className="keypop-actions">
+                  <button className="btn primary sm" disabled={!keyDraft} onClick={() => { api.setOwnKey(keyDraft); setOwnKeyState(keyDraft); setKeyOpen(false); flash(t.saved); }}>{t.key.save}</button>
+                  {ownKey && <button className="btn ghost sm" onClick={() => { api.setOwnKey(''); setOwnKeyState(''); setKeyDraft(''); setKeyOpen(false); }}>{t.key.remove}</button>}
+                  <button className="btn ghost sm" onClick={() => setKeyOpen(false)}>{t.key.close}</button>
+                </div>
+                <p className="hint">{t.key.note}</p>
+              </div>
+            )}
+          </div>
           <div className="langsw" role="group" aria-label="Language">
             <button className={ui === 'fa' ? 'on' : ''} onClick={() => setUi('fa')} lang="fa">دری</button>
             <button className={ui === 'en' ? 'on' : ''} onClick={() => setUi('en')} lang="en">EN</button>
