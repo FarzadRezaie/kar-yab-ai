@@ -1,0 +1,33 @@
+{
+  "name": "kar-yab-ai",
+  "version": "1.0.0",
+  "description": "«کاریاب AI» — a team of 4 AI employees that finds real jobs for you, rewrites your CV, writes your cover letter and interviews you. Dari interface, any OpenAI-compatible model (free Gemini works).",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "mock": "vite build && node server/index.js --mock"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jspdf": "^2.5.2",
+    "mammoth": "^1.8.0",
+    "unpdf": "^0.12.1"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/vazirmatn": "^5.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^5.4.11"
+  },
+  "engines": {
+    "node": ">=18.17"
+  }
+}
