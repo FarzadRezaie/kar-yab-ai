@@ -18,7 +18,7 @@ const M = await import('./mock.js');
 if (isMock()) useFixtures(true);
 
 const app = express();
-app.set('trust proxy', true); // behind Hugging Face / Render proxies: use the visitor's real IP
+app.set('trust proxy', true); // behind Vercel / Render proxies: use the visitor's real IP
 app.use(express.json({ limit: '12mb' }));
 
 // ---------------------------------------------------------------- fair use on a shared key
@@ -279,16 +279,21 @@ const dist = path.join(ROOT, 'dist');
 app.use(express.static(dist));
 app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html'), (err) => err && res.status(404).send('Run `npm run build` first.')));
 
-const port = Number(process.env.PORT || 8787);
-const server = app.listen(port, () => {
-  console.log(`\n  کاریاب AI  →  http://localhost:${port}`);
-  if (!isMock()) console.log(`  ✅ LIVE — model: ${process.env.LLM_MODEL || 'gpt-4o-mini'}\n`);
-  else console.log(`  ⚠️  DEMO MODE — ${process.argv.includes('--mock') ? 'sample answers' : envFound ? '.env has no LLM_API_KEY' : 'no .env file'}\n`);
-});
-server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') {
-    console.error(`\n  ❌ Port ${port} is already used — an old copy is still running. Close that window first.\n`);
-    process.exit(1);
-  }
-  throw e;
-});
+export default app;
+
+// On Vercel the app runs as a serverless function (api/index.js) — no listen() there.
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT || 8787);
+  const server = app.listen(port, () => {
+    console.log(`\n  کاریاب AI  →  http://localhost:${port}`);
+    if (!isMock()) console.log(`  ✅ LIVE — model: ${process.env.LLM_MODEL || 'gpt-4o-mini'}\n`);
+    else console.log(`  ⚠️  DEMO MODE — ${process.argv.includes('--mock') ? 'sample answers' : envFound ? '.env has no LLM_API_KEY' : 'no .env file'}\n`);
+  });
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`\n  ❌ Port ${port} is already used — an old copy is still running. Close that window first.\n`);
+      process.exit(1);
+    }
+    throw e;
+  });
+}
